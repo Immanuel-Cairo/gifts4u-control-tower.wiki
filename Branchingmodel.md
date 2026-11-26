@@ -2,7 +2,9 @@
 
 Voor GIFTS-4-U Control Tower gebruiken we twee vaste branches: `develop` en `release`. Nieuwe functionaliteit, gewone bugfixes en spoedreparaties krijgen elk een eigen tijdelijke branch. Zo kunnen teamleden tegelijk werken en komen wijzigingen pas na controle in een gezamenlijke versie terecht.
 
-Deze pagina beschrijft het gewenste model. De branches, branchbeveiliging en CI/CD-workflows moeten overeenkomstig dit model worden ingericht; deze documentatie stelt die instellingen niet automatisch in.
+Dit model is op 26 november 2026 ingericht op GitHub. `develop` is de standaardbranch. `develop` en `release` zijn beschermd: minimaal één goedkeurende review van een ander teamlid, de geslaagde CI-check `ci (printz-service)` en opgeloste reviewgesprekken zijn verplicht, ook voor beheerders. Nieuwe commits maken eerdere goedkeuringen ongeldig. Force-push en het verwijderen van deze vaste branches zijn geblokkeerd.
+
+Beide branches zijn gestart vanaf de toenmalige `master`-commit `733aaf4`, waarvoor de CI geslaagd was. Dit is een technische startversie, geen bewijs van een productie-uitrol. De actuele automatische controles en nog niet ingerichte deployment staan in [CI/CD-pipeline](CI-CD-pipeline).
 
 ## Branches en naamgeving
 
@@ -11,8 +13,8 @@ Deze pagina beschrijft het gewenste model. De branches, branchbeveiliging en CI/
 | `feature/us-naam` | Een user story (US) of een afgebakend onderdeel daarvan realiseren. | `develop` | `develop` |
 | `bugs/korte-omschrijving` | Een fout herstellen die kan wachten op de volgende normale release. | `develop` | `develop` |
 | `hotfix/korte-omschrijving` | Een urgent probleem in de uitgebrachte versie herstellen. | `release` | Eerst `release`, daarna ook `develop` |
-| `develop` | Goedgekeurde wijzigingen samenbrengen en gezamenlijk testen. | Eenmalig vanuit de afgesproken startversie. | `release`, zodra een versie klaar is |
-| `release` | De stabiele, goedgekeurde code bewaren waarvan versies worden uitgebracht. | Eenmalig vanuit de afgesproken stabiele startversie. | `develop`, wanneer releasefixes moeten worden teruggenomen |
+| `develop` | Standaardbranch: goedgekeurde wijzigingen samenbrengen en gezamenlijk testen. | Gestart vanaf `733aaf4`. | `release`, zodra een versie klaar is |
+| `release` | Goedgekeurde releasebasis bewaren waarvan versies worden uitgebracht na acceptatie en vrijgave. | Gestart vanaf `733aaf4`; volgende updates via release- of hotfix-PR. | `develop`, wanneer releasefixes moeten worden teruggenomen |
 
 `feature`, `bugs` en `hotfix` zijn voorvoegsels voor afzonderlijke werkbranches. We maken dus geen gedeelde branch met alleen de naam `bugs` of `hotfix`. `develop` en `release` zijn wel vaste branchnamen; we gebruiken geen `release/versienummer`-branches in dit model.
 
@@ -28,6 +30,8 @@ release
 ```
 
 Het nummer in een branchnaam is optioneel. De bijbehorende user story en het GitHub-issue worden altijd in de pull request vermeld. Is een user story te groot voor één overzichtelijke pull request, dan splitsen we deze in kleinere issues en branches, bijvoorbeeld `feature/us-12-voorraad-filteren`.
+
+Ook analyse- en ontwerpwerk krijgt een issue, een eigen werkbranch en een PR naar `develop`. Gebruik bijvoorbeeld `feature/us-dhl-02-80-specificatie`. Voor een zelfstandige projecttaak kan het issue als herkenning dienen, zoals `feature/us-88-branchingmodel`.
 
 ## Overzicht van de wijzigingen
 
@@ -53,7 +57,7 @@ flowchart LR
 5. Laat minimaal één ander teamlid de wijziging beoordelen. Los opmerkingen, mergeconflicten en mislukte controles op voordat de PR wordt gemerged.
 6. Merge de goedgekeurde PR naar `develop`. Verwijder de tijdelijke branch wanneer het werk is afgerond en samengevoegd.
 
-Voorbeeld, zodra `develop` bestaat en de lokale werkmap schoon is:
+Voorbeeld met een schone lokale werkmap:
 
 ```bash
 git switch develop
@@ -83,7 +87,7 @@ De hotfix begint op `release`, zodat onvoltooide functionaliteit op `develop` ni
 
 Wanneer de geplande user stories op `develop` klaar en getest zijn, openen we een PR van `develop` naar `release`. Tijdens de eindcontrole voegen we geen nieuwe functionaliteit aan `develop` toe die buiten deze release valt. Anders zou die functionaliteit ook in de open release-PR terechtkomen.
 
-Na een geslaagde build, tests, acceptatiecontrole en review wordt de PR gemerged. We markeren de goedgekeurde commit op `release` met een versietag, bijvoorbeeld `v1.0.0`, en beschrijven de wijzigingen in de release notes. De uitrol gebruikt deze exacte versie. Een merge betekent dus niet op zichzelf dat de versie al is uitgerold.
+Na een geslaagde build, tests, acceptatiecontrole en review wordt de PR gemerged. We markeren de goedgekeurde commit op `release` met een versietag, bijvoorbeeld `v1.0.0`, en beschrijven de wijzigingen in de release notes. De uitrol gebruikt deze exacte versie. Een merge betekent dus niet op zichzelf dat de versie al is uitgerold. Tags en uitrol zijn nu handmatige vrijgavestappen; er is nog geen deploymentworkflow.
 
 We gebruiken `vMAJOR.MINOR.PATCH`: een major voor incompatibele wijzigingen, een minor voor compatibele nieuwe functionaliteit en een patch voor compatibele foutoplossingen. Tags maken eerdere versies terugvindbaar, terwijl `release` blijft bestaan voor volgende releases.
 
@@ -94,23 +98,28 @@ We gebruiken `vMAJOR.MINOR.PATCH`: een major voor incompatibele wijzigingen, een
 - De beschrijving vermeldt de user story, het issue, de wijziging en de uitgevoerde tests. Noteer ook wat nog niet getest kon worden.
 - Verplichte CI-controles moeten slagen. Een mislukte build of test wordt eerst opgelost.
 - Behoud bij merges tussen `develop` en `release` de gedeelde geschiedenis met een mergecommit; voorkom squashmerges tussen deze vaste branches.
-- Gebruik branchbeveiliging om reviews en geslaagde controles af te dwingen zodra deze controles zijn ingericht.
+- De bescherming van `develop` en `release` dwingt één review, de check `ci (printz-service)` en opgeloste reviewgesprekken af. Dit geldt ook voor beheerders.
+- Een PR hoeft niet automatisch alle commits van de doelbranch in de bronbranch op te nemen. Zo kan `release` terug naar `develop` worden gemerged zonder onuitgebrachte functionaliteit op `release` te zetten. Als de doelbranch tijdens de review verandert, controleer de gecombineerde versie opnieuw en voer de CI opnieuw uit voordat je merget.
 
-Let op de issue-afhandeling: GitHub verwerkt afsluitwoorden zoals `Closes #123` bij een merge naar de standaardbranch. Als `develop` niet de standaardbranch is, sluiten we het issue na controle handmatig of via daarvoor ingerichte automatisering. Controleer dus of het issue werkelijk is afgesloten.
+`develop` is de standaardbranch. Gebruik `Closes #123` in een PR naar `develop` om het bijbehorende issue na merge automatisch te sluiten. Een hotfix-PR naar `release` sluit het issue nog niet automatisch; sluit het pas na de terugmerge naar `develop` via de gekoppelde PR, of na controle handmatig.
 
 ## Koppeling met CI/CD
 
-Voor ons branchingmodel spreken we de volgende CI/CD-inrichting af:
+De bestaande workflow `.github/workflows/ci.yml` start bij iedere push en pull request. Er is geen branchfilter, dus nieuwe werkbranches, `develop` en `release` vallen onder dezelfde trigger. De huidige matrix bevat uitsluitend `printz-service`.
 
 | Moment | Controles en resultaat |
 | --- | --- |
-| Push op een werkbranch en PR naar `develop` of `release` | Dependencies installeren, build uitvoeren, automatische tests en beschikbare codekwaliteitscontroles draaien. |
-| Merge naar `develop` | De gecombineerde code opnieuw bouwen en integratietests uitvoeren; eventueel beschikbaar maken in een testomgeving. |
-| Release-PR | De volledige kandidaatversie controleren, inclusief acceptatiecriteria en release notes. |
-| Goedgekeurde versietag op `release` | Een herleidbaar buildartifact maken en de uitrol naar de afgesproken omgeving uitvoeren na de vereiste vrijgave. |
+| Push op een werkbranch en PR naar `develop` of `release` | Voor Printz: `npm ci`, `npm run lint`, `npm run build`, `npm test`. De check is `ci (printz-service)`. |
+| Merge naar `develop` of `release` | De push op de doelbranch start dezelfde Printz-controles opnieuw. |
+| Release-PR | De automatische Printz-controles plus een handmatige acceptatiecontrole en controle van release notes. Een groene check bewijst nog niet dat alle services werken. |
+| Goedgekeurde versietag op `release` | Versie identificeren. De workflow publiceert momenteel geen buildartifact en voert geen deployment uit. |
 
-Dit zijn afspraken voor de inrichting, geen bevestiging dat deze pipeline al bestaat. De concrete workflow en deploymentomgeving worden apart vastgelegd.
+Zie [CI/CD-pipeline](CI-CD-pipeline) voor het sequencediagram, verantwoordelijkheid bij mislukte builds en de resterende uitbreidingen naar andere services, integratietests en deployment.
 
-## Aansluiting op de bestaande repository
+## Overgang van de oude werkwijze
 
-De bestaande projectdocumentatie noemt nog `main` als mergebranch en gebruikt onder meer `fix/` als voorvoegsel. Voor invoering van dit model moeten die afspraken worden afgestemd op `develop`, `release` en `bugs/`. Maak de twee vaste branches vanuit een gecontroleerde startversie en werk ook de PR-doelbranch, Definition of Done, branchbeveiliging en CI-triggers bij. Deze pagina wijzigt of verwijdert bestaande branches niet.
+De oude `master`-branch blijft behouden als historische basis. Nieuwe ontwikkeling en nieuwe PR's gaan naar `develop`; er wordt niet verder ontwikkeld via `master` of een lokale `main`-branch.
+
+De op 26 november openstaande PR's #74, #82, #83 en #87 zijn naar `develop` omgezet zonder wijzigingen aan hun inhoudelijke diff. Werkbranches die al bestonden, zoals `product/73-system-context` en `86-frontend-setup`, mogen hun oude naam behouden tot het werk is afgerond. Nieuwe branches volgen de namen op deze pagina. Het hernoemen van andermans actieve branch is dus niet nodig.
+
+Werk je lokaal nog op `main` of `master`, commit dan eerst je eigen werk op een werkbranch. Haal daarna de remote branches op met `git fetch origin` en schakel naar een lokale `develop` die `origin/develop` volgt. Maak nieuwe taken vanaf de bijgewerkte `develop`; overschrijf geen ongecommit werk.

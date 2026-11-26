@@ -1,0 +1,52 @@
+# CI/CD-pipeline
+
+## Huidige inrichting
+
+De repository gebruikt [GitHub Actions](https://github.com/Immanuel-Cairo/gifts4u-control-tower/actions) met de workflow [`.github/workflows/ci.yml`](https://github.com/Immanuel-Cairo/gifts4u-control-tower/blob/develop/.github/workflows/ci.yml). Deze pagina beschrijft de inrichting op 26 november 2026.
+
+`develop` is de standaardbranch voor integratie. `release` bevat de releasebasis. De volledige PR-route staat in het [branchingmodel](Branchingmodel).
+
+| Onderdeel | Ingericht gedrag |
+| --- | --- |
+| Trigger | Iedere `push` en iedere standaard `pull_request`-trigger van de workflow; er zijn geen branch- of padfilters. |
+| Runner | `ubuntu-latest`, met Node.js 24. |
+| Service | De matrix bevat momenteel alleen `printz-service`. |
+| Werkmap | `code/backend/printz-service`. |
+| Stappen | Checkout, Node instellen, `npm ci`, `npm run lint`, `npm run build`, `npm test`. Een mislukte stap blokkeert de daaropvolgende normale stappen. |
+| Configuratie | `DATABASE_URL=file:/tmp/ci.sqlite` wordt als job-omgevingsvariabele doorgegeven. Het is een tijdelijke CI-database, geen productieverbinding. |
+| Verplichte PR-check | `ci (printz-service)` moet slagen voor merges naar `develop` en `release`. |
+| Review | Minimaal één ander teamlid moet goedkeuren; reviewgesprekken moeten opgelost zijn. Nieuwe commits maken eerdere goedkeuringen ongeldig. |
+| Na merge | De push op de doelbranch start opnieuw dezelfde controles. |
+
+De [geslaagde run voor startcommit `733aaf4`](https://github.com/Immanuel-Cairo/gifts4u-control-tower/actions/runs/45256809020) onderbouwt dat deze controles op de technische startversie werken. Dit bewijst geen werkende volledige keten of productie-uitrol.
+
+## UML-sequencediagram
+
+![Sequencediagram: developer pusht, GitHub Actions bouwt en test Printz, fouten blokkeren merge, reviewer keurt goed en de doelbranch wordt opnieuw gecontroleerd.](https://raw.githubusercontent.com/wiki/Immanuel-Cairo/gifts4u-control-tower/assets/ci-cd-pipeline.svg)
+
+De bewerkbare [PlantUML-bron](https://raw.githubusercontent.com/wiki/Immanuel-Cairo/gifts4u-control-tower/assets/ci-cd-pipeline.puml) staat bij de afbeelding. De workflow kan zowel een pushrun als een PR-run starten; het diagram toont de logische controlecyclus van één wijziging.
+
+## Wat gebeurt er bij een fout?
+
+1. GitHub Actions markeert de run als mislukt. De PR toont de mislukte verplichte check, met de stap en logs onder **Checks**. De merge naar een beschermde branch wordt geblokkeerd.
+2. De PR-eigenaar is verantwoordelijk voor het controleren van de uitslag, het lezen van de logs en het oplossen van de oorzaak. Een reviewer controleert de uitslag vóór goedkeuring en merge.
+3. De eigenaar pusht een gerichte correctie op dezelfde werkbranch. De workflow start opnieuw; door de nieuwe commit is ook opnieuw goedkeuring nodig.
+4. Bij een tijdelijke infrastructuurfout kan de eigenaar via Actions **Re-run failed jobs** gebruiken. Een codefout wordt eerst hersteld; opnieuw uitvoeren is geen vervanging voor een oplossing.
+5. Mislukt de nieuwe run op `develop` na een merge, dan wordt de betreffende versie niet verder gepromoveerd naar `release`. De verantwoordelijke behandelt de fout via een bug-PR. Een urgent probleem in een al uitgebrachte versie volgt de hotfixroute.
+
+De automatische melding in **Checks/Actions** is aanwezig. Elk teamlid stelt in de eigen GitHub-notificatievoorkeuren in of het daarnaast e-mail- of webmeldingen voor workflowruns wil ontvangen. Persoonlijke e-mailinstellingen zijn niet centraal aangepast of geverifieerd. Spreek bij de teamreview af dat de PR-eigenaar de uitslag daadwerkelijk opvolgt.
+
+## Samenvoegen en vrijgeven
+
+Branchbeveiliging vereist een groene check en een review, ook voor beheerders. Force-push en verwijderen van `develop` en `release` zijn geblokkeerd. De optie die verplicht dat de bronbranch steeds alle commits van de doelbranch bevat, staat uit: een terugmerge van `release` naar `develop` mag geen onuitgebrachte code naar `release` dwingen. Als de doelbranch verandert, controleert de reviewer opnieuw de gecombineerde wijziging en laat de checks opnieuw uitvoeren vóór merge.
+
+Een release volgt een PR van `develop` naar `release`, plus handmatige acceptatie en vrijgave. Gebruik tussen de vaste branches een mergecommit om de gedeelde geschiedenis te behouden. Maak een versietag pas op de daadwerkelijk goedgekeurde releasecommit.
+
+## Nog niet ingericht
+
+- De matrix controleert nog niet DHL, frontend of alle overige services.
+- Er is geen aparte teststap die de volledige samenwerking tussen services bewijst.
+- De workflow publiceert geen buildartifact of containerimage en voert geen staging- of productiedeployment uit.
+- Een Dockerfile in de repository betekent op zichzelf niet dat de pipeline een container bouwt of uitrolt.
+
+Deze uitbreidingen krijgen eigen issues en PR's. Tot die tijd wordt een groene Printz-check niet gepresenteerd als bewijs dat alle services of een uitrol werken.

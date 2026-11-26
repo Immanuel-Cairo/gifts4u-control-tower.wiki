@@ -1,0 +1,50 @@
+@startuml
+title GIFTS-4-U | Huidige CI en mergecontrole
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+hide footbox
+actor "Ontwikkelaar / PR-eigenaar" as Dev
+participant "GitHub\nRepository en PR" as GitHub
+participant "GitHub Actions\nUbuntu / Node.js 24" as CI
+actor "Teamgenoot / reviewer" as Reviewer
+
+Dev -> GitHub : Push werkbranch en open/update PR
+GitHub -> CI : Start workflow bij push / pull request
+activate CI
+CI -> GitHub : Checkout broncode
+GitHub --> CI : Code voor de run
+CI -> CI : Stel Node.js 24 en CI-omgeving in
+CI -> CI : npm ci
+CI -> CI : npm run lint
+CI -> CI : npm run build
+CI -> CI : npm test
+note right of CI
+  Werkmap: code/backend/printz-service.
+  Na een mislukte stap worden de
+  volgende normale stappen overgeslagen.
+end note
+alt Minstens een stap mislukt
+  CI --> GitHub : Check ci (printz-service) = failure
+  GitHub --> Dev : Mislukte check en logs zichtbaar
+  GitHub -> GitHub : Blokkeer merge naar develop / release
+  Dev -> GitHub : Push correctie: nieuwe controlecyclus
+else Alle stappen geslaagd
+  CI --> GitHub : Check ci (printz-service) = success
+  GitHub --> Reviewer : PR, diff en checks beschikbaar
+  Reviewer -> GitHub : Review en goedkeuring
+  note over Reviewer, GitHub
+    Gesprekken opgelost; nieuwe commits
+    vereisen nieuwe goedkeuring.
+  end note
+  Dev -> GitHub : Merge na geslaagde controles en review
+  GitHub -> GitHub : Werk develop of release bij
+  GitHub -> CI : Push doelbranch: controles opnieuw
+end
+deactivate CI
+note over GitHub, CI
+  Geen automatische artifactpublicatie of deployment.
+  Releaseacceptatie, versie-tag en uitrol zijn aparte stappen.
+end note
+@enduml
