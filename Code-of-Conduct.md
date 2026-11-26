@@ -41,10 +41,10 @@ Agree which channels to use, what information to include in updates, and the exp
 
 Agree how the team will use Git and GitHub. Complete each field with the team's own rule.
 
-- **Branch naming:** Kleine letters met koppeltekens: `feature/us-naam`, `bugs/korte-omschrijving` of `hotfix/korte-omschrijving`. De vaste branches zijn `develop`, `release` en `master`. Ook productdocumenten krijgen een eigen issue en werkbranch. Zie het [branchingmodel](Branchingmodel) voor voorbeelden en de overgangsafspraak voor bestaande branchnamen.
+- **Branch naming:** Kleine letters met koppeltekens: `feature/us-naam`, `bugs/korte-omschrijving` of `hotfix/korte-omschrijving`. De ontwikkelwerkwijze gebruikt `develop` en `release` en stopt bij `release`. `master` is de uiteindelijke productiebranch. Ook productdocumenten krijgen een eigen issue en werkbranch. Zie het [branchingmodel](Branchingmodel) voor voorbeelden en de overgangsafspraak voor bestaande branchnamen.
 - **Commit messages:** Korte, duidelijke beschrijving in de gebiedende wijs of als korte zin, over wat er is veranderd. Voorbeeld: Voeg reorder point toe aan voorraadservice. Eén logische wijziging per commit.
-- **Pull request process:** Geen directe pushes naar `develop`, `release` of `master`. Feature- en bug-PR's gaan naar `develop`. De releaseroute is `develop` → `release` → stagingserver → acceptatie en goedkeuring → PR naar `master` → productie. Productie gebruikt dezelfde geteste versie als staging; een wijziging vereist nieuwe acceptatie. Hotfixes beginnen op de uitgerolde versie op `master`, worden afzonderlijk op staging getest en gaan na goedkeuring via een PR terug naar `master`; daarna volgen PR's naar `release` en `develop`. Vermeld taak, controles en het issue in de PR. `develop` blijft de standaardbranch: `Closes #<issue>` sluit het issue bij merge naar `develop`, niet bij een PR alleen naar `release` of `master`.
-- **Review before merge:** Minstens 1 ander teamlid kijkt de PR na (ook als de code met AI is gemaakt) en keurt goed voordat er gemerged wordt. Daarnaast moet de verplichte check `ci (printz-service)` slagen en moeten reviewgesprekken zijn opgelost. Branchbeveiliging dwingt dit op `develop` en `release` af, ook voor beheerders. Voor productie moeten dezelfde bescherming op `master` en een verplichte staginggoedkeuring vóór gebruik worden ingericht; deployments zijn nog niet geïmplementeerd. Nieuwe commits vereisen opnieuw goedkeuring. Zie [CI/CD-pipeline](CI-CD-pipeline) voor de huidige dekking en afhandeling van fouten.
+- **Pull request process:** Geen directe pushes naar `develop` of `release`. Feature- en bug-PR's gaan naar `develop`; een release-PR gaat van `develop` naar `release`. Hotfixes voor de releasekandidaat beginnen op `release`, gaan daar via een PR terug in en worden vervolgens via een PR naar `develop` teruggebracht. Vermeld de taak, de uitgevoerde controles en `Closes #<issue>` in de PR. `develop` is de standaardbranch; een PR alleen naar `release` sluit het issue nog niet automatisch.
+- **Review before merge:** Minstens 1 ander teamlid kijkt de PR na (ook als de code met AI is gemaakt) en keurt goed voordat er gemerged wordt. Daarnaast moet de verplichte check `ci (printz-service)` slagen en moeten reviewgesprekken zijn opgelost. Branchbeveiliging dwingt dit op `develop` en `release` af, ook voor beheerders. Nieuwe commits vereisen opnieuw goedkeuring. Zie [CI/CD-pipeline](CI-CD-pipeline) voor de huidige dekking en afhandeling van fouten.
 
 ## Dividing work fairly
 
@@ -83,7 +83,7 @@ Agree the checks that work must pass before the team considers a task complete. 
 - [ ] Het werk doet wat de requirement en de acceptance criteria vragen
 - [ ] Het is getest door iemand anders dan de maker
 - [ ] De PR is nagekeken en goedgekeurd door minstens 1 teamlid (ook bij AI-code)
-- [ ] De wijziging is via de juiste PR-route opgenomen in `develop` en werkt daar nog steeds; een hotfix is op staging getest, na goedkeuring via `master` uitgerold en teruggebracht naar `release` en `develop`
+- [ ] De wijziging is via de juiste PR-route opgenomen in `develop` en werkt daar nog steeds; een hotfix is daarnaast op `release` aanwezig en teruggebracht naar `develop`
 - [ ] Documentatie of het design document is bijgewerkt waar nodig, en het is zichtbaar voor de demo of het sprint repor
 
 ## Agreement approval
