@@ -10,7 +10,7 @@ Beide branches zijn gestart vanaf de toenmalige `master`-commit `733aaf4`, waarv
 
 | Branch | Doel | Aftakken van | Samenvoegen naar |
 | --- | --- | --- | --- |
-| `feature/us-naam` | Een user story (US) of een afgebakend onderdeel daarvan realiseren. | `develop` | `develop` |
+| `feature/Rxx-US-yy` | Een user story met ID `Rxx-US-yy` of een afgebakend onderdeel daarvan realiseren. | `develop` | `develop` |
 | `bugs/korte-omschrijving` | Een fout herstellen die kan wachten op de volgende normale release. | `develop` | `develop` |
 | `hotfix/korte-omschrijving` | Een urgent probleem in de releasekandidaat herstellen. | `release` | Eerst `release`, daarna ook `develop` |
 | `develop` | Standaardbranch: goedgekeurde wijzigingen samenbrengen en gezamenlijk testen. | Gestart vanaf `733aaf4`. | `release`, zodra een versie klaar is |
@@ -18,26 +18,28 @@ Beide branches zijn gestart vanaf de toenmalige `master`-commit `733aaf4`, waarv
 
 `feature`, `bugs` en `hotfix` zijn voorvoegsels voor afzonderlijke werkbranches. We maken dus geen gedeelde branch met alleen de naam `bugs` of `hotfix`. `develop` en `release` zijn wel vaste branchnamen; we gebruiken geen `release/versienummer`-branches in dit model.
 
-We schrijven namen in kleine letters, met koppeltekens en zonder spaties. De namen beginnen niet met `/`: de slash scheidt alleen het type en de beschrijving. Voorbeelden:
+We schrijven het story-ID precies zoals in het issue (`R01-US-01`, `R01-US-02`, `R02-US-01`); de rest van de naam is kleine letters, met koppeltekens en zonder spaties. De namen beginnen niet met `/`: de slash scheidt alleen het type en de beschrijving. Voorbeelden:
 
 ```text
-feature/us-voorraad-bekijken
-feature/us-12-voorraad-bekijken
+feature/R01-US-01-bestelling-plaatsen
+feature/R01-US-02-particuliere-bestelling
+feature/R02-US-01-bezorgadres
+feature/WEBSETUP-US-01-webshop-service-setup
 bugs/onjuiste-voorraadstatus
 hotfix/inloggen-onmogelijk
 develop
 release
 ```
 
-Het nummer in een branchnaam is optioneel. De bijbehorende user story en het GitHub-issue worden altijd in de pull request vermeld. Is een user story te groot voor één overzichtelijke pull request, dan splitsen we deze in kleinere issues en branches, bijvoorbeeld `feature/us-12-voorraad-filteren`.
+`Rxx` is de requirement, bijvoorbeeld `R01`; `US-yy` is de user story binnen die requirement. Het story-ID is verplicht, de korte omschrijving erna is optioneel. De bijbehorende user story en het GitHub-issue worden altijd in de pull request vermeld. Is een user story te groot voor één overzichtelijke pull request, dan splitsen we deze in kleinere issues met eigen story-ID's.
 
-Ook analyse- en ontwerpwerk krijgt een issue, een eigen werkbranch en een PR naar `develop`. Gebruik bijvoorbeeld `feature/us-dhl-02-80-specificatie`. Voor een zelfstandige projecttaak kan het issue als herkenning dienen, zoals `feature/us-88-branchingmodel`.
+Ook analyse- en ontwerpwerk krijgt een issue, een eigen werkbranch en een PR naar `develop`. Zonder `Rxx-US-yy`-ID gebruiken we het issue-nummer als herkenning, bijvoorbeeld `feature/us-181-fds-catalog`. Voor een enabler met een eigen ID, zoals [#205](https://github.com/Immanuel-Cairo/gifts4u-control-tower/issues/205), gebruiken we `WEBSETUP-US-01`.
 
 ## Overzicht van de wijzigingen
 
 ```mermaid
 flowchart LR
-    D[develop] -->|Nieuwe user story| F[feature/us-naam]
+    D[develop] -->|Nieuwe user story| F[feature/Rxx-US-yy]
     F -->|PR en review| D
     D -->|Gewone bug| B[bugs/omschrijving]
     B -->|PR en review| D
@@ -51,7 +53,7 @@ flowchart LR
 ## Werken aan een user story
 
 1. Kies een GitHub-issue dat aan de user story is gekoppeld. Controleer de acceptatiecriteria en spreek af wie het oppakt.
-2. Haal de nieuwste versie van `develop` op en maak een featurebranch.
+2. Haal de nieuwste versie van `develop` op en maak een featurebranch met het story-ID, bijvoorbeeld `feature/R01-US-01-bestelling-plaatsen`.
 3. Voer de wijziging uit, maak kleine logische commits en test de acceptatiecriteria.
 4. Push de branch en open een pull request met `develop` als doelbranch. Beschrijf de wijziging, het gekoppelde issue en hoe deze is getest.
 5. Laat minimaal één ander teamlid de wijziging beoordelen. Los opmerkingen, mergeconflicten en mislukte controles op voordat de PR wordt gemerged.
@@ -62,10 +64,10 @@ Voorbeeld met een schone lokale werkmap:
 ```bash
 git switch develop
 git pull --ff-only origin develop
-git switch -c feature/us-voorraad-bekijken
+git switch -c feature/R01-US-01-bestelling-plaatsen
 
 # Voer wijzigingen uit en commit de relevante bestanden.
-git push -u origin feature/us-voorraad-bekijken
+git push -u origin feature/R01-US-01-bestelling-plaatsen
 ```
 
 ## Gewone bugs en hotfixes
@@ -105,13 +107,13 @@ Na een geslaagde build, tests, acceptatiecontrole en review wordt de PR gemerged
 
 ## Koppeling met CI/CD
 
-De bestaande workflow `.github/workflows/ci.yml` start bij iedere push en pull request. Er is geen branchfilter, dus nieuwe werkbranches, `develop` en `release` vallen onder dezelfde trigger. De huidige matrix bevat uitsluitend `printz-service`.
+De bestaande workflow `.github/workflows/ci.yml` start bij iedere push en pull request. Er is geen branchfilter, dus nieuwe werkbranches, `develop` en `release` vallen onder dezelfde trigger. De matrix bevat `printz-service`; op de feature-branch van [#205](https://github.com/Immanuel-Cairo/gifts4u-control-tower/issues/205) (`WEBSETUP-US-01`) is ook `webshop-service` toegevoegd.
 
 | Moment | Controles en resultaat |
 | --- | --- |
-| Push op een werkbranch en PR naar `develop` of `release` | Voor Printz: `npm ci`, `npm run lint`, `npm run build`, `npm test`. De check is `ci (printz-service)`. |
-| Merge naar `develop` of `release` | De push op de doelbranch start dezelfde Printz-controles opnieuw. |
-| Release-PR | De automatische Printz-controles plus een handmatige acceptatiecontrole en controle van release notes. Een groene check bewijst nog niet dat alle services werken. |
+| Push op een werkbranch en PR naar `develop` of `release` | Voor Printz: `npm ci`, `npm run lint`, `npm run build`, `npm test`. De check is `ci (printz-service)`. Voor Webshop op de `WEBSETUP-US-01`-branch: dezelfde stappen met de check `ci (webshop-service)`. |
+| Merge naar `develop` of `release` | De push op de doelbranch start opnieuw dezelfde controles; na merge van #205 ook voor `webshop-service`. |
+| Release-PR | De automatische controles plus een handmatige acceptatiecontrole en controle van release notes. Een groene check bewijst nog niet dat alle services werken. |
 | Goedgekeurde commit op `release` | Eindpunt van deze werkwijze. De workflow publiceert momenteel geen buildartifact en voert geen deployment uit. |
 
 Zie [CI/CD-pipeline](CI-CD-pipeline) voor het sequencediagram, verantwoordelijkheid bij mislukte builds en de resterende uitbreidingen naar andere services, integratietests en deployment.
